@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>¿Quieres ser mi San Valentín? 💘</title>
+  <style>
+    :root{
+      --bg1:#ff5ea8;
+      --bg2:#8a2be2;
+      --card:#101222cc;
+      --text:#f7f7ff;
+      --muted:#cfd3ff;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --ring: 0 0 0 4px rgba(255,255,255,.12);
+      --radius: 28px;
+
+      --yes1: rgba(34,197,94,1);
+      --yes2: rgba(16,185,129,1);
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100svh;
+      display:grid;
+      place-items:center;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      color:var(--text);
+      background:
+        radial-gradient(1100px 700px at 15% 15%, rgba(255,255,255,.22), transparent 60%),
+        radial-gradient(900px 600px at 85% 20%, rgba(255,255,255,.18), transparent 55%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow:hidden;
+      padding: 18px 0;
+    }
+
+    /* ===== FINAL STATE ===== */
+    body.final-yes{
+      padding: 0;
+      background: linear-gradient(135deg, var(--yes1), var(--yes2));
+    }
+    body.final-yes .wrap{ display:none; }
+    body.final-yes .hearts{ display:none; }
+    body.final-yes #yesFullscreen{ display:block; }
+
+    /* Capa verde final (clickeable) */
+    #yesFullscreen{
+      position:fixed;
+      inset:0;
+      display:none;
+      z-index: 100; /* debajo de stickers (999) */
+      background: linear-gradient(135deg, var(--yes1), var(--yes2));
+      cursor: pointer;          /* que se sienta como botón */
+      touch-action: manipulation;
+    }
+    #yesFullscreen .yesText{
+      position:absolute;
+      left:50%;
+      top:50%;
+      transform:translate(-50%,-50%);
+      font-weight: 1000;
+      letter-spacing: -.02em;
+      line-height: 1;
+      font-size: clamp(54px, 18vw, 160px);
+      color: rgba(4,21,11,.22);
+      text-shadow: 0 18px 50px rgba(0,0,0,.12);
+      user-select:none;
+      pointer-events:none;
+      white-space:nowrap;
+    }
+
+    /* ===== Corazones ===== */
+    .hearts{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      opacity:.9;
+      z-index: 1;
+    }
+    .heart{
+      position:absolute;
+      width:14px;
+      height:14px;
+      transform:rotate(45deg);
+      background:rgba(255,255,255,.75);
+      filter:drop-shadow(0 8px 16px rgba(0,0,0,.18));
+      border-radius:2px;
+      animation: floatUp linear infinite;
+    }
+    .heart:before,.heart:after{
+      content:"";
+      position:absolute;
+      width:14px;height:14px;
+      background:inherit;
+      border-radius:50%;
+    }
+    .heart:before{left:-7px;top:0}
+    .heart:after{left:0;top:-7px}
+    @keyframes floatUp{
+      from{ transform:translateY(110vh) rotate(45deg); opacity:0 }
+      10%{opacity:.95}
+      to{ transform:translateY(-20vh) rotate(45deg); opacity:0 }
+    }
+
+    /* ===== Stickers (memes) ===== */
+    #memeLayer{
+      position:fixed;
+      inset:0;
+      pointer-events:none; /* NO bloquea clicks: el click pasa a la capa verde */
+      overflow:hidden;
+      z-index: 999;
+    }
+    .meme{
+      position:absolute;
+      width: clamp(64px, 18vw, 120px);
+      aspect-ratio: 1 / 1;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.08);
+      box-shadow: 0 14px 35px rgba(0,0,0,.28);
+      overflow:hidden;
+
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(.75) rotate(var(--rot, 0deg));
+      animation:
+        memeIn 220ms ease-out forwards,
+        memeDrift var(--driftDur, 18s) linear infinite;
+    }
+    .meme img{
+      width:100%;
+      height:100%;
+      object-fit: cover;
+      transform: scale(1.03);
+    }
+    @keyframes memeIn{
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg)); }
+    }
+    @keyframes memeDrift{
+      from { transform: translate(-50%, -50%) scale(1) rotate(var(--rot, 0deg)); }
+      to   { transform: translate(calc(-50% + var(--dx, 120px)), calc(-50% + var(--dy, -220px))) scale(1) rotate(calc(var(--rot, 0deg) + 10deg)); }
+    }
+
+    /* ===== Card ===== */
+    .wrap{
+      width:min(980px, 92vw);
+      position:relative;
+      z-index: 5;
+    }
+    .card{
+      background:var(--card);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: clamp(18px, 3vw, 32px);
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items:center;
+      text-align:center;
+    }
+
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:.5rem;
+      padding:.45rem .75rem;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.08);
+      color:var(--muted);
+      font-size:.92rem;
+      width:fit-content;
+      margin: 0 auto;
+    }
+
+    .title{
+      margin:.6rem 0 .35rem;
+      font-size: clamp(2rem, 6vw, 3.1rem);
+      line-height:1.05;
+      letter-spacing:-.02em;
+    }
+    .subtitle{
+      margin:.25rem 0 1rem;
+      color:var(--muted);
+      font-size: clamp(1rem, 2.8vw, 1.1rem);
+    }
+
+    .actions{
+      position:relative;
+      min-height: 150px;
+      border-radius: 18px;
+      background: rgba(16,18,34,.18);
+      border: 1px solid rgba(255,255,255,.08);
+      padding: 16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 14px;
+      overflow:hidden;
+      touch-action: manipulation;
+    }
+
+    .btn{
+      appearance:none;
+      border:none;
+      cursor:pointer;
+      border-radius: 999px;
+      padding: 16px 18px;
+      font-weight:900;
+      letter-spacing:.01em;
+      box-shadow: 0 10px 25px rgba(0,0,0,.25);
+      transition: transform .15s ease, filter .15s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+      min-width: 120px;
+    }
+    .btn:focus{ outline:none; box-shadow: var(--shadow), var(--ring) }
+    .btn:hover{ filter:brightness(1.05) }
+    .btn:active{ transform: translateY(1px) scale(.98) }
+
+    #yesBtn{
+      background: linear-gradient(135deg, var(--yes1), var(--yes2));
+      color:#04150b;
+      position: relative;
+      z-index: 10;
+      transform-origin: center;
+      will-change: transform;
+    }
+
+    .yes-freedom{
+      position: relative;
+      z-index: 2;
+      transform: scale(1);
+      will-change: transform;
+    }
+
+    #noBtn{
+      background: linear-gradient(135deg, rgba(239,68,68,1), rgba(244,63,94,1));
+      color:#2a0407;
+      position:absolute;
+      left: 65%;
+      top: 55%;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+      touch-action:none;
+      will-change: left, top, transform;
+    }
+
+    .counter{
+      font-size:.95rem;
+      color: rgba(255,255,255,.82);
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    .pill{
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(255,255,255,.08);
+      padding:.35rem .6rem;
+      border-radius:999px;
+      font-weight:800;
+    }
+    .hint{
+      font-size:.95rem;
+      color:var(--muted);
+      margin-top: 4px;
+    }
+
+    /* ===== Modal (cuando clic SÍ o pantalla final) ===== */
+    .overlay{
+      position:fixed;
+      inset:0;
+      display:none;
+      place-items:center;
+      background: rgba(10,10,25,.55);
+      backdrop-filter: blur(10px);
+      z-index: 2000; /* encima de TODO */
+      padding: 18px;
+    }
+    .overlay.show{ display:grid; }
+    .modal{
+      width:min(720px, 92vw);
+      border-radius: var(--radius);
+      background: rgba(16,18,34,.92);
+      border:1px solid rgba(255,255,255,.16);
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 3vw, 34px);
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+    .modal h2{
+      margin: 0 0 10px;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      letter-spacing: -.02em;
+    }
+    .modal p{
+      margin: 0 auto 18px;
+      color: var(--muted);
+      max-width: 60ch;
+      font-size: 1.05rem;
+    }
+    .close{
+      margin-top: 6px;
+      background: rgba(255,255,255,.12);
+      color: var(--text);
+      border:1px solid rgba(255,255,255,.16);
+    }
+  </style>
+</head>
+<body>
+  <div class="hearts" id="hearts"></div>
+  <div id="memeLayer" aria-hidden="true"></div>
+
+  <!-- Pantalla final (verde total) -->
+  <div id="yesFullscreen" aria-hidden="true">
+    <div class="yesText">SÍ 🥰</div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="badge">💘 Netflix party?</div>
+
+      <h1 class="title">¿Quieres ser mi San Valentín?</h1>
+      <p class="subtitle">(Prohibido decir que no 😈)</p>
+
+      <div class="actions" id="arena">
+        <div class="yes-freedom" id="yesFreedom">
+          <button class="btn" id="yesBtn">SÍ 🥰</button>
+        </div>
+        <button class="btn" id="noBtn">NO 🙃</button>
+      </div>
+
+      <div class="counter">
+        <span class="pill">Intentos: <span id="noCount">0</span></span>
+        
+        <span class="pill">Stickers: <span id="memeCount">0</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Gracias por decir que sí a la primera 💞</h2>
+      <p>
+        Tango, Eco-Alfa, Mike, Oscar 🥰 <br/>
+        (Estás invitado a ver una película por Netflix party el día que quieras con cena a distancia 😈)
+      </p>
+      <button class="btn close" id="closeBtn">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    const FINAL_AT_NO_TRIES = 15;
+
+    const MEMES = [
+      "./img/puppy_heart.png",
+      "./img/police_chihuahua.png",
+      "./img/1.jpg",
+      "./img/2.png",
+      "./img/3.png",
+      "./img/4.jpg",
+      "./img/5.png",
+      "./img/6.png",
+      "./img/7.png",
+    ];
+
+    // Corazones
+    const hearts = document.getElementById("hearts");
+    const HEARTS = 18;
+    for (let i = 0; i < HEARTS; i++) {
+      const h = document.createElement("div");
+      h.className = "heart";
+      const left = Math.random() * 100;
+      const dur = 5 + Math.random() * 7;
+      const delay = Math.random() * 6;
+      const size = 10 + Math.random() * 10;
+      h.style.left = left + "vw";
+      h.style.animationDuration = dur + "s";
+      h.style.animationDelay = (-delay) + "s";
+      h.style.width = size + "px";
+      h.style.height = size + "px";
+      h.style.opacity = (0.45 + Math.random() * 0.5).toFixed(2);
+      hearts.appendChild(h);
+    }
+
+    const arena = document.getElementById("arena");
+    const noBtn = document.getElementById("noBtn");
+    const yesBtn = document.getElementById("yesBtn");
+    const yesFreedom = document.getElementById("yesFreedom");
+
+    const yesFullscreen = document.getElementById("yesFullscreen");
+
+    const noCountEl = document.getElementById("noCount");
+    const yesPowerEl = document.getElementById("yesPower");
+    const memeCountEl = document.getElementById("memeCount");
+    const memeLayer = document.getElementById("memeLayer");
+
+    // Modal
+    const overlay = document.getElementById("overlay");
+    const closeBtn = document.getElementById("closeBtn");
+
+    let noCount = 0;
+    let yesScale = 1;
+    let blockYesUntil = 0;
+    let finalMode = false;
+
+    function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+
+    function openThanks(){
+      overlay.classList.add("show");
+    }
+    function closeThanks(){
+      overlay.classList.remove("show");
+    }
+
+    function placeNoBtnInitial() {
+      const rect = arena.getBoundingClientRect();
+      const x = rect.width * 0.65;
+      const y = rect.height * 0.55;
+      noBtn.style.left = x + "px";
+      noBtn.style.top = y + "px";
+      noBtn.style.transform = "translate(-50%, -50%)";
+    }
+
+    function moveNoBtn() {
+      const rect = arena.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+
+      const padding = 12;
+      const minX = (btnRect.width / 2) + padding;
+      const maxX = rect.width - (btnRect.width / 2) - padding;
+      const minY = (btnRect.height / 2) + padding;
+      const maxY = rect.height - (btnRect.height / 2) - padding;
+
+      const safeMaxX = Math.max(minX, maxX);
+      const safeMaxY = Math.max(minY, maxY);
+
+      const x = minX + Math.random() * (safeMaxX - minX);
+      const y = minY + Math.random() * (safeMaxY - minY);
+
+      noBtn.style.left = clamp(x, minX, safeMaxX) + "px";
+      noBtn.style.top = clamp(y, minY, safeMaxY) + "px";
+      noBtn.style.transform = "translate(-50%, -50%)";
+    }
+
+    function applyYesScale(){
+      yesFreedom.style.transform = `scale(${yesScale})`;
+    }
+
+    function spawnMeme() {
+      if (!MEMES.length) return;
+
+      const src = MEMES[Math.floor(Math.random() * MEMES.length)];
+      const m = document.createElement("div");
+      m.className = "meme";
+
+      const pad = 20;
+      const x = pad + Math.random() * (window.innerWidth - pad * 2);
+      const y = pad + Math.random() * (window.innerHeight - pad * 2);
+      m.style.left = x + "px";
+      m.style.top = y + "px";
+
+      const rot = (Math.random() * 18 - 9).toFixed(1) + "deg";
+      const dx = (Math.random() * 380 - 190).toFixed(0) + "px";
+      const dy = (Math.random() * 520 - 260).toFixed(0) + "px";
+      const dur = (14 + Math.random() * 16).toFixed(1) + "s";
+
+      m.style.setProperty("--rot", rot);
+      m.style.setProperty("--dx", dx);
+      m.style.setProperty("--dy", dy);
+      m.style.setProperty("--driftDur", dur);
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = "meme";
+      m.appendChild(img);
+
+      memeLayer.appendChild(m);
+
+      const MAX = 160;
+      while (memeLayer.children.length > MAX) {
+        memeLayer.removeChild(memeLayer.children[0]);
+      }
+      memeCountEl.textContent = String(memeLayer.children.length);
+    }
+
+    function enterFinalYes(){
+      if (finalMode) return;
+      finalMode = true;
+
+      // quita NO en el final
+      noBtn.style.display = "none";
+
+      // pantalla verde total
+      document.body.classList.add("final-yes");
+
+      // lluvia intensa de stickers
+      for (let i = 0; i < 70; i++) {
+        setTimeout(spawnMeme, i * 25);
+      }
+
+      let burst = 0;
+      const interval = setInterval(() => {
+        if (!finalMode) { clearInterval(interval); return; }
+        spawnMeme();
+        burst++;
+        if (burst > 220) clearInterval(interval);
+      }, 120);
+    }
+
+    function powerUpYes() {
+      noCount++;
+      noCountEl.textContent = String(noCount);
+
+      yesScale = Math.min(yesScale + 0.12, 3.0);
+      
+      applyYesScale();
+
+      if (noCount >= FINAL_AT_NO_TRIES) {
+        enterFinalYes();
+      }
+    }
+
+    function onNoAttempt(e){
+      if (finalMode) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (typeof e.pointerId === "number" && noBtn.setPointerCapture) {
+        try { noBtn.setPointerCapture(e.pointerId); } catch {}
+      }
+
+      blockYesUntil = performance.now() + 450;
+
+      moveNoBtn();
+      powerUpYes();
+      spawnMeme();
+    }
+
+    function onNoRelease(e){
+      if (finalMode) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.pointerId === "number" && noBtn.releasePointerCapture) {
+        try { noBtn.releasePointerCapture(e.pointerId); } catch {}
+      }
+    }
+
+    noBtn.addEventListener("pointerdown", onNoAttempt);
+    noBtn.addEventListener("pointerup", onNoRelease);
+    noBtn.addEventListener("pointercancel", onNoRelease);
+
+    // ✅ SÍ abre modal (modo normal)
+    yesBtn.addEventListener("click", (e) => {
+      if (!finalMode && performance.now() < blockYesUntil) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      openThanks();
+    });
+
+    // ✅ En modo final: “toques lo que toques” abre el mismo modal
+    // (click + pointerdown para móvil/desktop)
+    function finalTapHandler(e){
+      if (!finalMode) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openThanks();
+    }
+    yesFullscreen.addEventListener("pointerdown", finalTapHandler);
+    yesFullscreen.addEventListener("click", finalTapHandler);
+
+    // Cerrar modal
+    closeBtn.addEventListener("click", closeThanks);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) closeThanks();
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeThanks();
+    });
+
+    window.addEventListener("resize", () => {
+      if (!finalMode) placeNoBtnInitial();
+    });
+
+    // Init
+    placeNoBtnInitial();
+    setTimeout(placeNoBtnInitial, 250);
+    applyYesScale();
+  </script>
+</body>
+</html>
